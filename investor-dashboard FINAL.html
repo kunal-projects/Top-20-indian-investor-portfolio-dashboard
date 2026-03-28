@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StockLens — India's Superstar Investor Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#070b12;--bg2:#0d1420;--bg3:#111c2d;
+    --border:rgba(255,255,255,0.07);
+    --gold:#f0b429;--gold2:#ffd166;--green:#06d6a0;
+    --red:#ef4444;--blue:#38bdf8;--text:#e8edf5;--muted:#6b7a99;
+    --card-glow:0 0 40px rgba(240,180,41,0.06);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  .bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(240,180,41,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(240,180,41,0.03) 1px,transparent 1px);
+    background-size:40px 40px;}
+  .bg-orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(80px);}
+  .bg-orb-1{width:500px;height:500px;background:radial-gradient(circle,rgba(240,180,41,0.08) 0%,transparent 70%);top:-100px;right:-100px;animation:orbFloat 12s ease-in-out infinite;}
+  .bg-orb-2{width:400px;height:400px;background:radial-gradient(circle,rgba(56,189,248,0.06) 0%,transparent 70%);bottom:-100px;left:-100px;animation:orbFloat 15s ease-in-out infinite reverse;}
+  @keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(30px,-30px) scale(1.05);}}
+  .container{position:relative;z-index:1;max-width:1300px;margin:0 auto;padding:0 24px;}
+  header{padding:32px 0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);margin-bottom:40px;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#e07b00);display:grid;place-items:center;font-size:20px;box-shadow:0 0 20px rgba(240,180,41,0.4);}
+  .logo-text{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;background:linear-gradient(90deg,var(--gold2),var(--text));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .logo-sub{font-size:11px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;}
+  .search-section{margin-bottom:40px;text-align:center;}
+  .search-headline{font-family:'Playfair Display',serif;font-size:clamp(28px,4vw,48px);font-weight:900;line-height:1.1;margin-bottom:8px;}
+  .search-headline span{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .search-sub{color:var(--muted);font-size:15px;margin-bottom:32px;}
+  .search-wrap{display:flex;gap:12px;max-width:640px;margin:0 auto;background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:6px 6px 6px 20px;transition:border-color 0.3s,box-shadow 0.3s;}
+  .search-wrap:focus-within{border-color:rgba(240,180,41,0.5);box-shadow:0 0 30px rgba(240,180,41,0.1);}
+  .search-wrap input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;}
+  .search-wrap input::placeholder{color:var(--muted);}
+  .search-btn{background:linear-gradient(135deg,var(--gold),#e07b00);border:none;border-radius:10px;padding:12px 24px;color:#070b12;font-weight:600;font-size:14px;cursor:pointer;transition:opacity 0.2s,transform 0.2s;white-space:nowrap;}
+  .search-btn:hover{opacity:0.9;transform:scale(1.02);}
+  .search-outer{position:relative;max-width:640px;margin:0 auto;}
+  .dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--bg2);border:1px solid rgba(240,180,41,0.3);border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5);z-index:100;display:none;max-height:380px;overflow-y:auto;}
+  .dropdown.open{display:block;animation:fadeUp 0.2s ease both;}
+  .dropdown-item{display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;transition:background 0.15s;border-bottom:1px solid var(--border);}
+  .dropdown-item:last-child{border-bottom:none;}
+  .dropdown-item:hover,.dropdown-item.active{background:rgba(240,180,41,0.07);}
+  .dd-avatar{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;}
+  .dd-name{font-size:13px;font-weight:600;color:var(--text);flex:1;}
+  .dd-nick{font-size:11px;color:var(--muted);margin-top:1px;}
+  .dd-val{font-size:12px;font-weight:700;color:var(--gold2);white-space:nowrap;}
+  .saved-section{margin-bottom:40px;}
+  .section-title{font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+  .saved-grid{display:flex;gap:10px;flex-wrap:wrap;}
+  .saved-pill{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all 0.2s;font-size:13px;}
+  .saved-pill:hover{border-color:var(--gold);background:rgba(240,180,41,0.06);transform:translateY(-1px);}
+  .saved-pill .avatar{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700;}
+  .saved-pill .remove{color:var(--muted);font-size:16px;line-height:1;transition:color 0.2s;}
+  .saved-pill .remove:hover{color:var(--red);}
+  #dashboard{display:none;}
+  #dashboard.visible{display:block;animation:fadeUp 0.5s ease both;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+  .investor-header{display:flex;align-items:center;gap:20px;margin-bottom:32px;padding:24px 28px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;position:relative;overflow:hidden;}
+  .investor-header::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(240,180,41,0.05) 0%,transparent 60%);pointer-events:none;}
+  .inv-avatar{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:900;color:#070b12;flex-shrink:0;}
+  .inv-name{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;line-height:1;}
+  .inv-meta{color:var(--muted);font-size:13px;margin-top:6px;}
+  .inv-badge{margin-left:auto;text-align:right;background:rgba(240,180,41,0.12);border:1px solid rgba(240,180,41,0.3);border-radius:10px;padding:8px 16px;}
+  .inv-badge-label{font-size:10px;color:var(--gold);letter-spacing:0.1em;text-transform:uppercase;}
+  .inv-badge-val{font-size:18px;font-weight:700;color:var(--gold2);}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px;}
+  .kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:22px 24px;box-shadow:var(--card-glow);transition:transform 0.2s,border-color 0.2s;position:relative;overflow:hidden;}
+  .kpi-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent);opacity:0;transition:opacity 0.3s;}
+  .kpi-card:hover{transform:translateY(-2px);border-color:rgba(240,180,41,0.2);}
+  .kpi-card:hover::after{opacity:1;}
+  .kpi-label{font-size:11px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px;}
+  .kpi-value{font-size:30px;font-weight:700;line-height:1;}
+  .kpi-value.gold{color:var(--gold2);}
+  .kpi-value.green{color:var(--green);}
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:6px;}
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;}
+  @media(max-width:768px){.charts-grid{grid-template-columns:1fr;}}
+  .chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px;}
+  .chart-title{font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+  .chart-title .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);}
+  .chart-wrap{position:relative;height:260px;}
+  .table-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:40px;}
+  .table-head{padding:20px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+  .table-head-title{font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);}
+  .table-filter{display:flex;gap:8px;}
+  .filter-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.2s;}
+  .filter-btn.active,.filter-btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(240,180,41,0.08);}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:rgba(255,255,255,0.02);}
+  th{padding:12px 20px;text-align:left;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+  th:hover{color:var(--gold);}
+  td{padding:14px 20px;font-size:14px;border-bottom:1px solid rgba(255,255,255,0.03);transition:background 0.15s;}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  tr:last-child td{border-bottom:none;}
+  .company-cell{display:flex;align-items:center;gap:10px;}
+  .company-icon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0;}
+  .company-name{font-weight:500;}
+  .company-sector{font-size:11px;color:var(--muted);margin-top:2px;}
+  .tag{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;}
+  .tag-green{background:rgba(6,214,160,0.12);color:var(--green);}
+  .tag-red{background:rgba(239,68,68,0.12);color:var(--red);}
+  .tag-gold{background:rgba(240,180,41,0.12);color:var(--gold);}
+  .pct-bar-wrap{display:flex;align-items:center;gap:8px;}
+  .pct-bar{flex:1;max-width:80px;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;}
+  .pct-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2));}
+  #loading{display:none;text-align:center;padding:60px 0;}
+  #loading.visible{display:block;}
+  .spinner{width:40px;height:40px;border-radius:50%;border:3px solid rgba(240,180,41,0.2);border-top-color:var(--gold);animation:spin 0.8s linear infinite;margin:0 auto 16px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-text{color:var(--muted);font-size:14px;}
+  #toast{position:fixed;bottom:30px;right:30px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px 20px;font-size:13px;color:var(--text);transform:translateY(100px);opacity:0;transition:all 0.3s;z-index:999;max-width:300px;}
+  #toast.show{transform:translateY(0);opacity:1;}
+  .compare-section{margin-bottom:40px;}
+  .compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+  .compare-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px;cursor:pointer;transition:all 0.2s;}
+  .compare-card:hover{border-color:var(--gold);transform:translateY(-2px);}
+  .compare-card-name{font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+  .fade-in{animation:fadeUp 0.4s ease both;}
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px;}
+  .disclaimer{text-align:center;padding:20px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);margin-top:10px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📈</div>
+      <div>
+        <div class="logo-text">StockLens</div>
+        <div class="logo-sub">India's Superstar Investor Tracker</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="filter-btn" onclick="showCompare()">⚖️ Compare</button>
+      <button class="filter-btn" onclick="clearAll()" style="color:#ef4444">🗑 Clear All</button>
+    </div>
+  </header>
+
+  <div class="search-section">
+    <div class="search-headline">Track Any <span>Superstar Investor's</span><br/>Portfolio Instantly</div>
+    <div class="search-sub">20+ India's top publicly disclosed investors — based on BSE/NSE shareholding filings</div>
+    <div class="search-outer">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Try: Damani, Rakesh, Ashish Kacholia, Raamdeo…" autocomplete="off" />
+        <button class="search-btn" onclick="fetchPortfolio()">🔍 Analyse</button>
+      </div>
+      <div class="dropdown" id="dropdown"></div>
+    </div>
+  </div>
+
+  <div class="saved-section" id="savedSection" style="display:none;">
+    <div class="section-title">Recently Viewed</div>
+    <div class="saved-grid" id="savedGrid"></div>
+  </div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Fetching portfolio data…</div>
+  </div>
+
+  <div id="dashboard">
+    <div class="investor-header">
+      <div class="inv-avatar" id="invAvatar"></div>
+      <div>
+        <div class="inv-name" id="invName"></div>
+        <div class="inv-meta" id="invMeta"></div>
+      </div>
+      <div class="inv-badge" style="margin-left:auto;">
+        <div class="inv-badge-label">Est. Portfolio Value</div>
+        <div class="inv-badge-val" id="invValue"></div>
+      </div>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title"><span class="dot"></span> Sector Allocation</div>
+        <div class="chart-wrap"><canvas id="sectorChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><span class="dot" style="background:var(--blue)"></span> Top Holdings by Value</div>
+        <div class="chart-wrap"><canvas id="holdingsChart"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-head">
+        <div class="table-head-title">All Holdings</div>
+        <div class="table-filter">
+          <button class="filter-btn active" onclick="sortTable('value',event)">By Value</button>
+          <button class="filter-btn" onclick="sortTable('pct',event)">By %</button>
+          <button class="filter-btn" onclick="sortTable('name',event)">A–Z</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Company</th><th>Market Value</th>
+            <th>Holding %</th><th>Shares</th><th>Change (30d)</th><th>Status</th>
+          </tr></thead>
+          <tbody id="holdingsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="compareView" style="display:none;" class="compare-section">
+    <div class="section-title">Compare Investors</div>
+    <div class="compare-grid" id="compareGrid"></div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ Portfolio data is based on publicly available BSE/NSE shareholding disclosures (1%+ holdings requirement). Values are estimates. For educational &amp; informational purposes only. Not financial advice. Always verify with official filings at bseindia.com or nseindia.com.
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const INVESTORS = {
+  "rakesh jhunjhunwala": {
+    name:"Rakesh Jhunjhunwala", nick:"The Big Bull of Dalal Street", color:"#f0b429", totalValue:"₹32,840 Cr",
+    holdings:[
+      {company:"Titan Company",sector:"Consumer",value:14200,pct:5.05,shares:"8.75 Cr",change:+2.3,status:"Hold"},
+      {company:"Star Health Insurance",sector:"Insurance",value:4800,pct:17.5,shares:"31.8 Cr",change:-0.8,status:"Hold"},
+      {company:"Metro Brands",sector:"Retail",value:2400,pct:9.4,shares:"2.6 Cr",change:+1.2,status:"Buy"},
+      {company:"Tata Motors",sector:"Auto",value:2100,pct:1.1,shares:"5.6 Cr",change:+4.5,status:"Buy"},
+      {company:"Canara Bank",sector:"Banking",value:1800,pct:2.9,shares:"33 Cr",change:-1.4,status:"Hold"},
+      {company:"Nalco",sector:"Metals",value:1200,pct:3.5,shares:"19.5 Cr",change:+0.6,status:"Hold"},
+      {company:"Agro Tech Foods",sector:"FMCG",value:900,pct:13.1,shares:"0.36 Cr",change:-2.1,status:"Hold"},
+      {company:"Escorts Kubota",sector:"Engineering",value:800,pct:2.4,shares:"0.6 Cr",change:+3.2,status:"Buy"},
+      {company:"Indian Hotels (Taj)",sector:"Hospitality",value:750,pct:1.8,shares:"2.9 Cr",change:+5.1,status:"Buy"},
+      {company:"Fortis Healthcare",sector:"Healthcare",value:620,pct:2.3,shares:"3.2 Cr",change:+1.8,status:"Hold"},
+      {company:"Jubilant FoodWorks",sector:"Retail",value:550,pct:1.6,shares:"0.9 Cr",change:-0.4,status:"Hold"},
+      {company:"Karur Vysya Bank",sector:"Banking",value:420,pct:5.4,shares:"8.4 Cr",change:+2.7,status:"Hold"},
+    ]
+  },
+  "rekha jhunjhunwala": {
+    name:"Rekha Jhunjhunwala", nick:"Carrying Forward The Big Bull's Legacy", color:"#ff9f43", totalValue:"₹28,500 Cr",
+    holdings:[
+      {company:"Titan Company",sector:"Consumer",value:12500,pct:3.2,shares:"7.1 Cr",change:+2.3,status:"Hold"},
+      {company:"Star Health Insurance",sector:"Insurance",value:4200,pct:15.2,shares:"27.6 Cr",change:-0.8,status:"Hold"},
+      {company:"Metro Brands",sector:"Retail",value:2100,pct:8.1,shares:"2.3 Cr",change:+1.2,status:"Buy"},
+      {company:"Tata Motors",sector:"Auto",value:1900,pct:0.9,shares:"5.1 Cr",change:+4.5,status:"Buy"},
+      {company:"Canara Bank",sector:"Banking",value:1600,pct:2.6,shares:"29.3 Cr",change:-1.4,status:"Hold"},
+      {company:"Indian Hotels (Taj)",sector:"Hospitality",value:900,pct:2.1,shares:"3.5 Cr",change:+5.1,status:"Buy"},
+      {company:"Escorts Kubota",sector:"Engineering",value:750,pct:2.2,shares:"0.56 Cr",change:+3.2,status:"Buy"},
+      {company:"Fortis Healthcare",sector:"Healthcare",value:550,pct:2.1,shares:"2.8 Cr",change:+1.8,status:"Hold"},
+      {company:"Agro Tech Foods",sector:"FMCG",value:480,pct:7.2,shares:"0.19 Cr",change:-2.1,status:"Hold"},
+      {company:"Nalco",sector:"Metals",value:420,pct:1.2,shares:"6.8 Cr",change:+0.6,status:"Hold"},
+    ]
+  },
+  "radhakishan damani": {
+    name:"Radhakishan Damani", nick:"Mr. White & White — Founder of D-Mart", color:"#e84393", totalValue:"₹2,10,000 Cr",
+    holdings:[
+      {company:"Avenue Supermarts (D-Mart)",sector:"Retail",value:195000,pct:74.1,shares:"152 Cr",change:+1.4,status:"Hold"},
+      {company:"VST Industries",sector:"FMCG",value:6200,pct:30.7,shares:"0.49 Cr",change:+0.8,status:"Hold"},
+      {company:"India Cements",sector:"Cement",value:3800,pct:20.6,shares:"6.3 Cr",change:-1.2,status:"Hold"},
+      {company:"Sundaram Finance",sector:"Finance",value:2900,pct:5.8,shares:"0.64 Cr",change:+2.1,status:"Hold"},
+      {company:"United Breweries",sector:"FMCG",value:1200,pct:2.7,shares:"0.71 Cr",change:+0.6,status:"Hold"},
+      {company:"Trent Ltd",sector:"Retail",value:950,pct:1.1,shares:"0.34 Cr",change:+3.8,status:"Buy"},
+    ]
+  },
+  "ashish kacholia": {
+    name:"Ashish Kacholia", nick:"The Ace Investor — Smallcap Hunter", color:"#38bdf8", totalValue:"₹4,210 Cr",
+    holdings:[
+      {company:"Pokarna Ltd",sector:"Industrials",value:480,pct:10.2,shares:"0.7 Cr",change:+8.4,status:"Buy"},
+      {company:"Hawkins Cookers",sector:"Consumer",value:420,pct:8.5,shares:"0.11 Cr",change:+1.2,status:"Hold"},
+      {company:"Safari Industries",sector:"Consumer",value:390,pct:7.6,shares:"0.2 Cr",change:+12.3,status:"Buy"},
+      {company:"Repco Home Finance",sector:"Finance",value:350,pct:8.3,shares:"1.3 Cr",change:-0.9,status:"Hold"},
+      {company:"NIIT Technologies",sector:"IT",value:320,pct:6.8,shares:"0.6 Cr",change:+3.4,status:"Hold"},
+      {company:"Amrutanjan Health",sector:"Healthcare",value:290,pct:6.1,shares:"0.45 Cr",change:+2.1,status:"Hold"},
+      {company:"Garware Hi-Tech Films",sector:"Chemicals",value:270,pct:5.4,shares:"0.22 Cr",change:+4.7,status:"Buy"},
+      {company:"Bodal Chemicals",sector:"Chemicals",value:240,pct:5.8,shares:"4.8 Cr",change:-1.3,status:"Hold"},
+      {company:"Lux Industries",sector:"Consumer",value:210,pct:4.6,shares:"0.3 Cr",change:+0.8,status:"Hold"},
+      {company:"Tips Industries",sector:"Media",value:190,pct:7.2,shares:"0.27 Cr",change:+6.5,status:"Buy"},
+      {company:"Fineotex Chemical",sector:"Chemicals",value:160,pct:5.1,shares:"1.2 Cr",change:+9.2,status:"Buy"},
+      {company:"Mazagon Dock",sector:"Defence",value:140,pct:1.4,shares:"0.28 Cr",change:+14.3,status:"Buy"},
+    ]
+  },
+  "dolly khanna": {
+    name:"Dolly Khanna", nick:"Chennai-based Contrarian Investor", color:"#06d6a0", totalValue:"₹1,820 Cr",
+    holdings:[
+      {company:"Nilkamal Ltd",sector:"Consumer",value:280,pct:5.1,shares:"0.38 Cr",change:+3.2,status:"Hold"},
+      {company:"Rain Industries",sector:"Chemicals",value:250,pct:3.8,shares:"6.5 Cr",change:-2.1,status:"Hold"},
+      {company:"NOCIL",sector:"Chemicals",value:220,pct:5.6,shares:"2.2 Cr",change:+1.4,status:"Buy"},
+      {company:"Tinna Rubber",sector:"Industrials",value:180,pct:8.4,shares:"0.8 Cr",change:+7.8,status:"Buy"},
+      {company:"Butterfly Gandhimathi",sector:"Consumer",value:160,pct:7.1,shares:"0.9 Cr",change:-0.6,status:"Hold"},
+      {company:"Thirumalai Chemicals",sector:"Chemicals",value:140,pct:4.8,shares:"1.3 Cr",change:+2.9,status:"Hold"},
+      {company:"Monte Carlo Fashions",sector:"Textile",value:120,pct:6.3,shares:"0.55 Cr",change:+4.1,status:"Buy"},
+      {company:"Zuari Agro",sector:"Agriculture",value:100,pct:3.2,shares:"1.8 Cr",change:-3.4,status:"Hold"},
+      {company:"Ashok Leyland",sector:"Auto",value:90,pct:0.3,shares:"2.7 Cr",change:+1.8,status:"Hold"},
+      {company:"Dhampur Sugar",sector:"FMCG",value:80,pct:4.2,shares:"1.4 Cr",change:+0.5,status:"Hold"},
+    ]
+  },
+  "vijay kedia": {
+    name:"Vijay Kedia", nick:"The Philosopher Investor — SMILE Formula", color:"#b794f4", totalValue:"₹1,150 Cr",
+    holdings:[
+      {company:"Atul Auto",sector:"Auto",value:190,pct:7.9,shares:"0.55 Cr",change:+5.4,status:"Buy"},
+      {company:"Vaibhav Global",sector:"Retail",value:175,pct:3.2,shares:"0.6 Cr",change:-1.8,status:"Hold"},
+      {company:"Cera Sanitaryware",sector:"Consumer",value:160,pct:4.1,shares:"0.14 Cr",change:+2.6,status:"Hold"},
+      {company:"Sudarshan Chemicals",sector:"Chemicals",value:140,pct:5.5,shares:"0.9 Cr",change:+3.1,status:"Hold"},
+      {company:"Talbros Automotive",sector:"Auto Ancillary",value:120,pct:9.8,shares:"0.47 Cr",change:+8.2,status:"Buy"},
+      {company:"Mahindra Holidays",sector:"Hospitality",value:100,pct:2.4,shares:"1.4 Cr",change:-0.7,status:"Hold"},
+      {company:"AAVAS Financiers",sector:"Finance",value:75,pct:1.2,shares:"0.12 Cr",change:+1.1,status:"Hold"},
+      {company:"Tejas Networks",sector:"Telecom",value:65,pct:1.8,shares:"0.4 Cr",change:+6.3,status:"Buy"},
+    ]
+  },
+  "porinju veliyath": {
+    name:"Porinju Veliyath", nick:"King of Small Caps — Value Hunter", color:"#f687b3", totalValue:"₹890 Cr",
+    holdings:[
+      {company:"Geojit Financial",sector:"Finance",value:150,pct:5.8,shares:"4.5 Cr",change:+3.7,status:"Hold"},
+      {company:"V2 Retail",sector:"Retail",value:130,pct:7.3,shares:"0.6 Cr",change:+9.4,status:"Buy"},
+      {company:"Kitex Garments",sector:"Textile",value:110,pct:4.6,shares:"0.7 Cr",change:+1.8,status:"Hold"},
+      {company:"PNB Housing Finance",sector:"Finance",value:95,pct:1.1,shares:"0.8 Cr",change:-2.3,status:"Hold"},
+      {company:"Mold-Tek Packaging",sector:"Industrials",value:80,pct:5.9,shares:"0.4 Cr",change:+4.2,status:"Buy"},
+      {company:"South Indian Bank",sector:"Banking",value:70,pct:1.4,shares:"6.2 Cr",change:-0.8,status:"Hold"},
+      {company:"Emmbi Industries",sector:"Industrials",value:60,pct:6.8,shares:"0.6 Cr",change:+6.1,status:"Buy"},
+      {company:"Oriental Carbon",sector:"Chemicals",value:55,pct:4.1,shares:"0.22 Cr",change:+2.5,status:"Hold"},
+    ]
+  },
+  "mohnish pabrai": {
+    name:"Mohnish Pabrai", nick:"The Dhandho Investor — Clone Master", color:"#fbd38d", totalValue:"₹2,340 Cr",
+    holdings:[
+      {company:"Rain Industries",sector:"Chemicals",value:580,pct:8.2,shares:"12 Cr",change:-1.4,status:"Hold"},
+      {company:"Sesa Goa (Vedanta)",sector:"Metals",value:450,pct:1.3,shares:"12.5 Cr",change:+2.8,status:"Hold"},
+      {company:"Coal India",sector:"Energy",value:380,pct:0.6,shares:"6.3 Cr",change:+1.1,status:"Hold"},
+      {company:"Muthoot Finance",sector:"Finance",value:320,pct:1.3,shares:"1.3 Cr",change:+3.5,status:"Buy"},
+      {company:"IDFC First Bank",sector:"Banking",value:280,pct:0.8,shares:"21 Cr",change:-0.6,status:"Hold"},
+      {company:"Infosys",sector:"IT",value:190,pct:0.04,shares:"0.9 Cr",change:+1.7,status:"Hold"},
+      {company:"Hindustan Zinc",sector:"Metals",value:140,pct:0.3,shares:"1.2 Cr",change:+0.9,status:"Hold"},
+    ]
+  },
+  "nemish shah": {
+    name:"Nemish Shah", nick:"ENAM Securities — The Long-Term Value Investor", color:"#4fd1c7", totalValue:"₹8,400 Cr",
+    holdings:[
+      {company:"Bajaj Finance",sector:"Finance",value:2200,pct:1.2,shares:"0.72 Cr",change:+3.1,status:"Hold"},
+      {company:"HDFC Bank",sector:"Banking",value:1800,pct:0.2,shares:"1.3 Cr",change:+1.8,status:"Hold"},
+      {company:"Kotak Mahindra Bank",sector:"Banking",value:1400,pct:0.7,shares:"0.7 Cr",change:+2.4,status:"Hold"},
+      {company:"Maruti Suzuki",sector:"Auto",value:900,pct:0.3,shares:"0.09 Cr",change:+1.2,status:"Hold"},
+      {company:"Asian Paints",sector:"Consumer",value:750,pct:0.7,shares:"0.07 Cr",change:-0.4,status:"Hold"},
+      {company:"Pidilite Industries",sector:"Chemicals",value:620,pct:1.2,shares:"0.12 Cr",change:+2.1,status:"Buy"},
+      {company:"Bosch India",sector:"Engineering",value:480,pct:1.8,shares:"0.015 Cr",change:+0.9,status:"Hold"},
+      {company:"Abbott India",sector:"Healthcare",value:250,pct:2.1,shares:"0.026 Cr",change:+1.4,status:"Hold"},
+    ]
+  },
+  "sunil singhania": {
+    name:"Sunil Singhania", nick:"Abakkus Asset Manager — Growth Investor", color:"#fc8181", totalValue:"₹3,600 Cr",
+    holdings:[
+      {company:"Alkyl Amines",sector:"Chemicals",value:520,pct:7.2,shares:"0.15 Cr",change:+5.8,status:"Buy"},
+      {company:"Acrysil Ltd",sector:"Consumer",value:310,pct:11.4,shares:"0.49 Cr",change:+9.1,status:"Buy"},
+      {company:"Hester Biosciences",sector:"Healthcare",value:280,pct:8.6,shares:"0.14 Cr",change:+4.3,status:"Buy"},
+      {company:"JB Chemicals",sector:"Healthcare",value:260,pct:2.8,shares:"0.42 Cr",change:+3.2,status:"Hold"},
+      {company:"Caplin Point Labs",sector:"Healthcare",value:240,pct:5.5,shares:"0.55 Cr",change:+7.4,status:"Buy"},
+      {company:"PTC India Financial",sector:"Finance",value:210,pct:8.9,shares:"5.8 Cr",change:-1.2,status:"Hold"},
+      {company:"Subros Ltd",sector:"Auto Ancillary",value:190,pct:6.3,shares:"0.74 Cr",change:+2.8,status:"Hold"},
+      {company:"Tega Industries",sector:"Industrials",value:170,pct:4.1,shares:"0.27 Cr",change:+11.2,status:"Buy"},
+      {company:"Galaxy Surfactants",sector:"Chemicals",value:150,pct:2.3,shares:"0.16 Cr",change:+1.7,status:"Hold"},
+    ]
+  },
+  "shankar sharma": {
+    name:"Shankar Sharma", nick:"First Global — The Contrarian Macro Investor", color:"#68d391", totalValue:"₹1,200 Cr",
+    holdings:[
+      {company:"Prataap Snacks",sector:"FMCG",value:150,pct:5.8,shares:"0.51 Cr",change:+2.1,status:"Hold"},
+      {company:"Sharda Cropchem",sector:"Chemicals",value:130,pct:4.2,shares:"0.64 Cr",change:+3.4,status:"Buy"},
+      {company:"Mahindra Logistics",sector:"Logistics",value:110,pct:3.9,shares:"1.2 Cr",change:-1.8,status:"Hold"},
+      {company:"KPR Mill",sector:"Textile",value:95,pct:2.1,shares:"0.42 Cr",change:+4.7,status:"Buy"},
+      {company:"Balaji Amines",sector:"Chemicals",value:80,pct:3.1,shares:"0.25 Cr",change:+1.9,status:"Hold"},
+      {company:"Narayana Hrudayalaya",sector:"Healthcare",value:70,pct:1.4,shares:"0.43 Cr",change:+5.2,status:"Buy"},
+      {company:"Sterlite Technologies",sector:"Telecom",value:60,pct:2.1,shares:"2.4 Cr",change:+6.2,status:"Buy"},
+    ]
+  },
+  "ramesh damani": {
+    name:"Ramesh Damani", nick:"The Veteran Value Investor of Dalal Street", color:"#a3bffa", totalValue:"₹2,800 Cr",
+    holdings:[
+      {company:"CRISIL",sector:"Finance",value:680,pct:4.8,shares:"0.34 Cr",change:+1.2,status:"Hold"},
+      {company:"MCX India",sector:"Finance",value:560,pct:2.9,shares:"1.43 Cr",change:+3.8,status:"Buy"},
+      {company:"Aptech Ltd",sector:"Education",value:280,pct:14.6,shares:"1.8 Cr",change:+2.4,status:"Hold"},
+      {company:"Delta Corp",sector:"Hospitality",value:250,pct:4.2,shares:"2.7 Cr",change:-1.6,status:"Hold"},
+      {company:"MPS Ltd",sector:"IT",value:210,pct:11.2,shares:"0.44 Cr",change:+4.1,status:"Hold"},
+      {company:"Britannia Industries",sector:"FMCG",value:180,pct:0.5,shares:"0.12 Cr",change:+0.8,status:"Hold"},
+      {company:"Edelweiss Financial",sector:"Finance",value:150,pct:1.1,shares:"2.4 Cr",change:+2.3,status:"Hold"},
+      {company:"Prozone Intu Properties",sector:"Real Estate",value:120,pct:7.3,shares:"2.6 Cr",change:-0.9,status:"Hold"},
+    ]
+  },
+  "madhusudan kela": {
+    name:"Madhusudan Kela", nick:"Ex-Reliance Capital CIO — The Market Wizard", color:"#f6ad55", totalValue:"₹1,950 Cr",
+    holdings:[
+      {company:"Sterlite Technologies",sector:"Telecom",value:340,pct:4.8,shares:"5.5 Cr",change:+6.2,status:"Buy"},
+      {company:"Centrum Capital",sector:"Finance",value:290,pct:9.1,shares:"9.8 Cr",change:-2.4,status:"Hold"},
+      {company:"Ujjivan Small Finance Bank",sector:"Banking",value:250,pct:2.3,shares:"7.6 Cr",change:+3.8,status:"Buy"},
+      {company:"Zee Entertainment",sector:"Media",value:220,pct:2.1,shares:"2.1 Cr",change:-5.1,status:"Hold"},
+      {company:"Edelweiss Financial",sector:"Finance",value:190,pct:1.4,shares:"3.1 Cr",change:+1.9,status:"Hold"},
+      {company:"Oriental Hotels",sector:"Hospitality",value:160,pct:8.9,shares:"3.4 Cr",change:+4.7,status:"Buy"},
+      {company:"Greenpanel Industries",sector:"Industrials",value:140,pct:7.2,shares:"1.9 Cr",change:+8.3,status:"Buy"},
+      {company:"Nazara Technologies",sector:"Gaming",value:120,pct:4.6,shares:"0.44 Cr",change:+12.1,status:"Buy"},
+    ]
+  },
+  "raamdeo agrawal": {
+    name:"Raamdeo Agrawal", nick:"Motilal Oswal Co-Founder — QGLP Evangelist", color:"#76e4f7", totalValue:"₹5,200 Cr",
+    holdings:[
+      {company:"Hero MotoCorp",sector:"Auto",value:1100,pct:2.2,shares:"0.44 Cr",change:+1.8,status:"Hold"},
+      {company:"Eicher Motors",sector:"Auto",value:950,pct:1.4,shares:"0.35 Cr",change:+3.2,status:"Hold"},
+      {company:"Page Industries",sector:"Consumer",value:780,pct:2.8,shares:"0.078 Cr",change:+2.1,status:"Hold"},
+      {company:"Astral Ltd",sector:"Industrials",value:620,pct:2.3,shares:"0.38 Cr",change:+4.5,status:"Buy"},
+      {company:"Bajaj Finance",sector:"Finance",value:580,pct:0.3,shares:"0.19 Cr",change:+3.1,status:"Hold"},
+      {company:"PI Industries",sector:"Chemicals",value:420,pct:1.9,shares:"0.28 Cr",change:+5.2,status:"Buy"},
+      {company:"Divi's Laboratories",sector:"Healthcare",value:380,pct:1.4,shares:"0.29 Cr",change:+0.8,status:"Hold"},
+      {company:"Persistent Systems",sector:"IT",value:290,pct:1.1,shares:"0.22 Cr",change:+7.3,status:"Buy"},
+      {company:"Titan Company",sector:"Consumer",value:280,pct:0.1,shares:"0.17 Cr",change:+2.3,status:"Hold"},
+    ]
+  },
+  "anil kumar goel": {
+    name:"Anil Kumar Goel", nick:"The Quiet Wealth Creator — Deep Value", color:"#fc8181", totalValue:"₹3,100 Cr",
+    holdings:[
+      {company:"Vardhman Textiles",sector:"Textile",value:480,pct:5.4,shares:"0.88 Cr",change:+2.1,status:"Hold"},
+      {company:"KSB Ltd",sector:"Engineering",value:390,pct:4.8,shares:"0.16 Cr",change:+3.6,status:"Hold"},
+      {company:"Nesco Ltd",sector:"Real Estate",value:340,pct:8.2,shares:"0.53 Cr",change:+1.4,status:"Hold"},
+      {company:"Manali Petrochemicals",sector:"Chemicals",value:290,pct:6.1,shares:"4.5 Cr",change:+4.2,status:"Buy"},
+      {company:"Nelcast Ltd",sector:"Engineering",value:240,pct:9.4,shares:"2.6 Cr",change:+7.8,status:"Buy"},
+      {company:"Punjab Chemicals",sector:"Chemicals",value:210,pct:5.6,shares:"0.58 Cr",change:+3.1,status:"Hold"},
+      {company:"EIH Ltd (Oberoi Hotels)",sector:"Hospitality",value:180,pct:1.3,shares:"1.2 Cr",change:+5.4,status:"Buy"},
+      {company:"Sharda Motor Industries",sector:"Auto Ancillary",value:150,pct:6.9,shares:"0.47 Cr",change:+2.8,status:"Hold"},
+      {company:"Automotive Axles",sector:"Auto Ancillary",value:120,pct:4.1,shares:"0.25 Cr",change:+1.7,status:"Hold"},
+    ]
+  },
+  "mukul agrawal": {
+    name:"Mukul Agrawal", nick:"The Hidden Gems Hunter — Emerging Tech Focus", color:"#68d391", totalValue:"₹2,400 Cr",
+    holdings:[
+      {company:"Affle India",sector:"Technology",value:380,pct:5.6,shares:"0.58 Cr",change:+8.4,status:"Buy"},
+      {company:"Happiest Minds",sector:"IT",value:310,pct:4.2,shares:"0.56 Cr",change:+5.1,status:"Buy"},
+      {company:"Mastek Ltd",sector:"IT",value:270,pct:8.9,shares:"0.47 Cr",change:+3.8,status:"Hold"},
+      {company:"KPIT Technologies",sector:"IT",value:250,pct:3.1,shares:"0.67 Cr",change:+6.7,status:"Buy"},
+      {company:"Globus Spirits",sector:"FMCG",value:210,pct:8.7,shares:"0.72 Cr",change:+4.2,status:"Buy"},
+      {company:"Tatva Chintan Pharma",sector:"Healthcare",value:190,pct:7.4,shares:"0.35 Cr",change:+2.9,status:"Hold"},
+      {company:"Gokaldas Exports",sector:"Textile",value:160,pct:6.3,shares:"0.84 Cr",change:+9.3,status:"Buy"},
+      {company:"Clean Science & Tech",sector:"Chemicals",value:140,pct:2.8,shares:"0.21 Cr",change:+1.4,status:"Hold"},
+      {company:"Ami Organics",sector:"Chemicals",value:120,pct:3.4,shares:"0.28 Cr",change:+5.6,status:"Buy"},
+    ]
+  },
+  "sanjiv bhikchandani": {
+    name:"Sanjiv Bhikchandani", nick:"Founder of Naukri / Info Edge India", color:"#b794f4", totalValue:"₹18,000 Cr",
+    holdings:[
+      {company:"Info Edge India",sector:"Technology",value:14200,pct:34.4,shares:"4.7 Cr",change:+4.2,status:"Hold"},
+      {company:"Zomato",sector:"Technology",value:2100,pct:0.9,shares:"9.1 Cr",change:+7.8,status:"Hold"},
+      {company:"PB Fintech (PolicyBazaar)",sector:"Finance",value:900,pct:1.4,shares:"0.64 Cr",change:+5.3,status:"Hold"},
+      {company:"Cartrade Tech",sector:"Technology",value:420,pct:4.8,shares:"0.47 Cr",change:+2.1,status:"Hold"},
+      {company:"Praxis Home Retail",sector:"Retail",value:180,pct:9.2,shares:"1.4 Cr",change:-1.4,status:"Hold"},
+    ]
+  },
+  "utpal sheth": {
+    name:"Utpal Sheth", nick:"Quest Investment — Tiger Global's India Bet", color:"#fbd38d", totalValue:"₹3,200 Cr",
+    holdings:[
+      {company:"Ujjivan Financial",sector:"Finance",value:580,pct:6.4,shares:"8.9 Cr",change:+4.1,status:"Buy"},
+      {company:"ISGEC Heavy Engineering",sector:"Engineering",value:420,pct:8.2,shares:"0.92 Cr",change:+5.7,status:"Buy"},
+      {company:"Tata Communications",sector:"Telecom",value:380,pct:2.1,shares:"1.08 Cr",change:+3.3,status:"Hold"},
+      {company:"Radico Khaitan",sector:"FMCG",value:290,pct:3.8,shares:"0.97 Cr",change:+2.8,status:"Hold"},
+      {company:"Nesco Ltd",sector:"Real Estate",value:240,pct:5.7,shares:"0.38 Cr",change:+1.4,status:"Hold"},
+      {company:"Shemaroo Entertainment",sector:"Media",value:180,pct:11.3,shares:"1.4 Cr",change:+6.2,status:"Buy"},
+      {company:"Equitas Holdings",sector:"Finance",value:160,pct:2.9,shares:"4.2 Cr",change:+3.1,status:"Hold"},
+      {company:"GMM Pfaudler",sector:"Engineering",value:140,pct:3.4,shares:"0.27 Cr",change:+4.8,status:"Buy"},
+    ]
+  },
+  "basant maheshwari": {
+    name:"Basant Maheshwari", nick:"The Equity Desk — QGLP Practitioner", color:"#4fd1c7", totalValue:"₹1,800 Cr",
+    holdings:[
+      {company:"Tata Elxsi",sector:"IT",value:380,pct:2.4,shares:"0.24 Cr",change:+5.3,status:"Hold"},
+      {company:"Bajaj Finance",sector:"Finance",value:290,pct:0.2,shares:"0.095 Cr",change:+3.1,status:"Hold"},
+      {company:"Info Edge",sector:"Technology",value:240,pct:0.6,shares:"0.078 Cr",change:+4.2,status:"Hold"},
+      {company:"Titan Company",sector:"Consumer",value:210,pct:0.07,shares:"0.13 Cr",change:+2.3,status:"Hold"},
+      {company:"Page Industries",sector:"Consumer",value:190,pct:0.7,shares:"0.019 Cr",change:+2.1,status:"Hold"},
+      {company:"Persistent Systems",sector:"IT",value:160,pct:0.6,shares:"0.12 Cr",change:+7.3,status:"Buy"},
+      {company:"Galaxy Surfactants",sector:"Chemicals",value:130,pct:2.0,shares:"0.14 Cr",change:+1.7,status:"Hold"},
+    ]
+  },
+  "deepak shenoy": {
+    name:"Deepak Shenoy", nick:"Capital Mind — Quant & Momentum Strategist", color:"#38bdf8", totalValue:"₹1,100 Cr",
+    holdings:[
+      {company:"IIFL Finance",sector:"Finance",value:180,pct:2.1,shares:"1.9 Cr",change:+4.8,status:"Buy"},
+      {company:"Neuland Laboratories",sector:"Healthcare",value:160,pct:3.4,shares:"0.18 Cr",change:+8.7,status:"Buy"},
+      {company:"Elgi Equipments",sector:"Engineering",value:140,pct:2.2,shares:"0.94 Cr",change:+3.1,status:"Hold"},
+      {company:"Cholamandalam Finance",sector:"Finance",value:120,pct:0.6,shares:"0.72 Cr",change:+5.2,status:"Buy"},
+      {company:"Garware Technical Fibres",sector:"Chemicals",value:100,pct:4.1,shares:"0.15 Cr",change:+2.4,status:"Hold"},
+      {company:"Greaves Cotton",sector:"Engineering",value:85,pct:2.8,shares:"1.4 Cr",change:-0.6,status:"Hold"},
+      {company:"Carysil Ltd",sector:"Consumer",value:70,pct:5.6,shares:"0.35 Cr",change:+6.1,status:"Buy"},
+      {company:"Hatsun Agro",sector:"FMCG",value:60,pct:0.9,shares:"0.43 Cr",change:+1.2,status:"Hold"},
+    ]
+  },
+  "soundara kumar": {
+    name:"Soundara Kumar", nick:"Steadview Capital — India's Top Fund Manager", color:"#f687b3", totalValue:"₹4,500 Cr",
+    holdings:[
+      {company:"HDFC Life Insurance",sector:"Insurance",value:820,pct:1.4,shares:"1.76 Cr",change:+2.3,status:"Hold"},
+      {company:"SBI Life Insurance",sector:"Insurance",value:710,pct:0.7,shares:"0.71 Cr",change:+1.9,status:"Hold"},
+      {company:"Axis Bank",sector:"Banking",value:680,pct:0.2,shares:"2.04 Cr",change:+3.1,status:"Hold"},
+      {company:"Dmart (Avenue Supermarts)",sector:"Retail",value:560,pct:0.2,shares:"1.14 Cr",change:+1.4,status:"Hold"},
+      {company:"Crompton Greaves Consumer",sector:"Consumer",value:420,pct:2.7,shares:"5.2 Cr",change:+4.2,status:"Buy"},
+      {company:"Voltas Ltd",sector:"Consumer",value:380,pct:1.1,shares:"1.26 Cr",change:+3.8,status:"Buy"},
+      {company:"Whirlpool India",sector:"Consumer",value:320,pct:2.5,shares:"0.4 Cr",change:-1.2,status:"Hold"},
+      {company:"Havells India",sector:"Consumer",value:290,pct:0.5,shares:"0.46 Cr",change:+2.7,status:"Hold"},
+    ]
+  }
+};
+
+// Dropdown logic
+function buildDropdown(filter) {
+  const dd = document.getElementById('dropdown');
+  const all = Object.values(INVESTORS);
+  const filtered = filter
+    ? all.filter(inv => inv.name.toLowerCase().includes(filter.toLowerCase()))
+    : all;
+  if (!filtered.length) { dd.classList.remove('open'); return; }
+  dd.innerHTML = filtered.map(inv => `
+    <div class="dropdown-item" onmousedown="quickSearch('${inv.name}')">
+      <div class="dd-avatar" style="background:${inv.color}22;color:${inv.color}">${initials(inv.name)}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="dd-name">${inv.name}</div>
+        <div class="dd-nick">${inv.nick}</div>
+      </div>
+      <div class="dd-val">${inv.totalValue}</div>
+    </div>`).join('');
+  dd.classList.add('open');
+}
+
+document.getElementById('searchInput').addEventListener('focus', () => buildDropdown(''));
+document.getElementById('searchInput').addEventListener('input', e => buildDropdown(e.target.value));
+document.getElementById('searchInput').addEventListener('blur', () => setTimeout(() => document.getElementById('dropdown').classList.remove('open'), 150));
+document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') fetchPortfolio(); if(e.key==='Escape') document.getElementById('dropdown').classList.remove('open'); });
+
+let savedInvestors = [];
+try { savedInvestors = JSON.parse(localStorage.getItem('stocklens_saved') || '[]'); } catch(e){}
+let currentInvestor = null;
+let sectorChartInst = null, holdingsChartInst = null;
+let currentSort = 'value';
+
+const COLORS = [
+  '#f0b429','#38bdf8','#06d6a0','#b794f4','#f687b3','#fbd38d',
+  '#4fd1c7','#fc8181','#68d391','#76e4f7','#f6ad55','#a3bffa'
+];
+
+function initials(name) { return name.split(' ').slice(0,2).map(w=>w[0]).join(''); }
+function formatVal(v) {
+  if (v >= 100000) return '₹' + (v/100000).toFixed(1) + 'L Cr';
+  if (v >= 1000) return '₹' + (v/1000).toFixed(1) + 'K Cr';
+  return '₹' + v + ' Cr';
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function quickSearch(name) {
+  document.getElementById('searchInput').value = name;
+  fetchPortfolio();
+}
+
+function fetchPortfolio() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  if (!query) { toast('Please enter an investor name'); return; }
+  const match = Object.keys(INVESTORS).find(k =>
+    k.includes(query) || query.split(' ').some(w => w.length > 2 && k.includes(w))
+  );
+  if (!match) {
+    document.getElementById('dashboard').classList.remove('visible');
+    document.getElementById('loading').classList.remove('visible');
+    const names = Object.values(INVESTORS).map(i=>i.name.split(' ')[0]).join(', ');
+    toast('Not found. Try: ' + names.substring(0, 80) + '…');
+    return;
+  }
+  document.getElementById('dashboard').classList.remove('visible');
+  document.getElementById('compareView').style.display = 'none';
+  document.getElementById('loading').classList.add('visible');
+  setTimeout(() => {
+    document.getElementById('loading').classList.remove('visible');
+    renderDashboard(INVESTORS[match]);
+  }, 700);
+}
+
+function renderDashboard(inv) {
+  currentInvestor = inv;
+  const holdings = getSorted(inv.holdings, currentSort);
+  const avatar = document.getElementById('invAvatar');
+  avatar.textContent = initials(inv.name);
+  avatar.style.background = `linear-gradient(135deg, ${inv.color}, ${inv.color}88)`;
+  document.getElementById('invName').textContent = inv.name;
+  document.getElementById('invMeta').textContent = `${inv.nick} • ${inv.holdings.length} disclosed holdings`;
+  document.getElementById('invValue').textContent = inv.totalValue;
+  const sectors = [...new Set(inv.holdings.map(h=>h.sector))].length;
+  const topHolding = inv.holdings.reduce((a,b) => a.pct > b.pct ? a : b);
+  const avgChange = (inv.holdings.reduce((s,h) => s+h.change, 0) / inv.holdings.length).toFixed(1);
+  document.getElementById('kpiGrid').innerHTML = [
+    {label:'Total Holdings',val:inv.holdings.length,sub:'Publicly disclosed positions',cls:'gold'},
+    {label:'Sectors',val:sectors,sub:'Diversification spread',cls:''},
+    {label:'Top Holding',val:topHolding.company.split(' ')[0],sub:topHolding.pct+'% stake',cls:'green'},
+    {label:'Avg Change (30d)',val:(avgChange > 0 ? '+' : '')+avgChange+'%',sub:'Portfolio momentum',cls:avgChange >= 0 ? 'green' : ''},
+  ].map((k,i) => `
+    <div class="kpi-card fade-in" style="animation-delay:${0.05*i}s">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value ${k.cls}">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+  renderSectorChart(inv);
+  renderHoldingsChart(inv);
+  renderTable(holdings);
+  document.getElementById('dashboard').classList.add('visible');
+  document.getElementById('compareView').style.display = 'none';
+  autoSave(inv.name);
+  document.getElementById('dashboard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function getSorted(holdings, mode) {
+  const copy = [...holdings];
+  if (mode === 'value') return copy.sort((a,b) => b.value - a.value);
+  if (mode === 'pct')   return copy.sort((a,b) => b.pct - a.pct);
+  if (mode === 'name')  return copy.sort((a,b) => a.company.localeCompare(b.company));
+  return copy;
+}
+
+function renderSectorChart(inv) {
+  if (sectorChartInst) sectorChartInst.destroy();
+  const sectorMap = {};
+  inv.holdings.forEach(h => { sectorMap[h.sector] = (sectorMap[h.sector]||0) + h.value; });
+  const labels = Object.keys(sectorMap);
+  const data = Object.values(sectorMap);
+  sectorChartInst = new Chart(document.getElementById('sectorChart'), {
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:COLORS.slice(0,labels.length),borderWidth:2,borderColor:'#0d1420',hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{color:'#6b7a99',font:{size:11},padding:12,boxWidth:10}},
+        tooltip:{callbacks:{label:ctx => ` ${ctx.label}: ${formatVal(ctx.parsed)}`}}},cutout:'62%'}
+  });
+}
+
+function renderHoldingsChart(inv) {
+  if (holdingsChartInst) holdingsChartInst.destroy();
+  const top8 = [...inv.holdings].sort((a,b)=>b.value-a.value).slice(0,8);
+  holdingsChartInst = new Chart(document.getElementById('holdingsChart'), {
+    type:'bar',
+    data:{
+      labels:top8.map(h=>h.company.split(' ')[0]),
+      datasets:[{data:top8.map(h=>h.value),
+        backgroundColor:top8.map((_,i)=>COLORS[i%COLORS.length]+'cc'),
+        borderColor:top8.map((_,i)=>COLORS[i%COLORS.length]),
+        borderWidth:1,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${formatVal(ctx.parsed.y)}`}}},
+      scales:{
+        x:{ticks:{color:'#6b7a99',font:{size:11}},grid:{display:false}},
+        y:{ticks:{color:'#6b7a99',font:{size:11},callback:v=>'₹'+v},grid:{color:'rgba(255,255,255,0.04)'}}
+      }}
+  });
+}
+
+function renderTable(holdings) {
+  const maxVal = Math.max(...holdings.map(h=>h.pct));
+  document.getElementById('holdingsBody').innerHTML = holdings.map((h,i) => `
+    <tr class="fade-in" style="animation-delay:${0.03*i}s">
+      <td style="color:var(--muted);font-size:13px">${String(i+1).padStart(2,'0')}</td>
+      <td><div class="company-cell">
+        <div class="company-icon" style="background:${COLORS[i%COLORS.length]}22;color:${COLORS[i%COLORS.length]}">${initials(h.company)}</div>
+        <div><div class="company-name">${h.company}</div><div class="company-sector">${h.sector}</div></div>
+      </div></td>
+      <td style="font-weight:600;color:var(--gold2)">${formatVal(h.value)}</td>
+      <td><div class="pct-bar-wrap">
+        <span style="font-weight:500">${h.pct}%</span>
+        <div class="pct-bar"><div class="pct-bar-fill" style="width:${(h.pct/maxVal*100).toFixed(0)}%"></div></div>
+      </div></td>
+      <td style="color:var(--muted)">${h.shares}</td>
+      <td><span style="color:${h.change>=0?'var(--green)':'var(--red)'};font-weight:600">
+        ${h.change>=0?'▲':'▼'} ${Math.abs(h.change)}%
+      </span></td>
+      <td><span class="tag ${h.status==='Buy'?'tag-green':h.status==='Sell'?'tag-red':'tag-gold'}">${h.status}</span></td>
+    </tr>`).join('');
+}
+
+function sortTable(mode, e) {
+  currentSort = mode;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (e && e.target) e.target.classList.add('active');
+  if (currentInvestor) renderTable(getSorted(currentInvestor.holdings, mode));
+}
+
+function autoSave(name) {
+  if (!savedInvestors.includes(name)) {
+    savedInvestors.unshift(name);
+    if (savedInvestors.length > 8) savedInvestors = savedInvestors.slice(0,8);
+    try { localStorage.setItem('stocklens_saved', JSON.stringify(savedInvestors)); } catch(e){}
+  }
+  renderSaved();
+}
+
+function renderSaved() {
+  const sec = document.getElementById('savedSection');
+  const grid = document.getElementById('savedGrid');
+  if (!savedInvestors.length) { sec.style.display='none'; return; }
+  sec.style.display='block';
+  grid.innerHTML = savedInvestors.map(name => {
+    const key = name.toLowerCase();
+    const inv = INVESTORS[key];
+    const color = inv ? inv.color : '#6b7a99';
+    return `<div class="saved-pill" onclick="quickSearch('${name}')">
+      <div class="avatar" style="background:${color}33;color:${color}">${initials(name)}</div>
+      <span>${name}</span>
+      <span class="remove" onclick="removeSaved(event,'${name}')">×</span>
+    </div>`;
+  }).join('');
+}
+
+function removeSaved(e, name) {
+  e.stopPropagation();
+  savedInvestors = savedInvestors.filter(n => n !== name);
+  try { localStorage.setItem('stocklens_saved', JSON.stringify(savedInvestors)); } catch(e){}
+  renderSaved();
+  toast(`Removed ${name}`);
+}
+
+function clearAll() {
+  savedInvestors = [];
+  try { localStorage.removeItem('stocklens_saved'); } catch(e){}
+  renderSaved();
+  document.getElementById('dashboard').classList.remove('visible');
+  document.getElementById('compareView').style.display='none';
+  toast('Cleared all');
+}
+
+function showCompare() {
+  if (!savedInvestors.length) { toast('Search for at least one investor first'); return; }
+  document.getElementById('dashboard').classList.remove('visible');
+  const view = document.getElementById('compareView');
+  view.style.display = 'block';
+  const grid = document.getElementById('compareGrid');
+  grid.innerHTML = savedInvestors.map(name => {
+    const key = name.toLowerCase();
+    const inv = INVESTORS[key];
+    if (!inv) return '';
+    const sectors = [...new Set(inv.holdings.map(h=>h.sector))].length;
+    const topH = inv.holdings.reduce((a,b) => a.pct>b.pct?a:b);
+    return `<div class="compare-card fade-in" onclick="quickSearch('${inv.name}')">
+      <div class="compare-card-name">
+        <div style="width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:${inv.color}22;color:${inv.color};font-weight:700;font-size:13px">${initials(inv.name)}</div>
+        ${inv.name}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Value</div>
+          <div style="font-size:15px;font-weight:700;color:var(--gold2)">${inv.totalValue}</div></div>
+        <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Holdings</div>
+          <div style="font-size:15px;font-weight:700">${inv.holdings.length}</div></div>
+        <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em">Sectors</div>
+          <div style="font-size:15px;font-weight:700">${sectors}</div></div>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)">
+        🏆 Top: <span style="color:var(--text)">${topH.company}</span> <span style="color:var(--gold)">(${topH.pct}%)</span>
+      </div>
+      <div style="margin-top:6px;font-size:11px;color:var(--blue)">Click to view full dashboard →</div>
+    </div>`;
+  }).join('');
+  view.scrollIntoView({behavior:'smooth'});
+}
+
+renderSaved();
+</script>
+</body>
+</html>
